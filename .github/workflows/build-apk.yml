@@ -1,0 +1,80 @@
+name: Build KING DULA OPTIMAYIS APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: king-dula-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Restore and build signed APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout recovery files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: x64
+
+      - name: Verify and unpack saved build files
+        run: python bootstrap.py
+
+      - name: Restore the original signing identity
+        env:
+          KING_DULA_SIGNING_DIR: ${{ runner.temp }}/king-dula-signing
+          KING_DULA_KEYSTORE_BASE64: ${{ secrets.KING_DULA_KEYSTORE_BASE64 }}
+          KING_DULA_KEYSTORE_PASSWORD: ${{ secrets.KING_DULA_KEYSTORE_PASSWORD }}
+        run: python build-project/scripts/restore_signing.py
+
+      - name: Build and verify the APK
+        env:
+          KING_DULA_SIGNING_DIR: ${{ runner.temp }}/king-dula-signing
+        run: python build-project/scripts/run_build.py
+
+      - name: Upload the signed APK and verification
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KING_DULA_OPTIMAYIS_APK
+          path: |
+            build-project/output/KING_DULA_OPTIMAYIS_Fixed_Banner_Logo.apk
+            build-project/output/SHA256SUMS.txt
+            build-project/output/verification.json
+            build-project/output/signature-verification.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Remove temporary signing files
+        if: always()
+        env:
+          KING_DULA_SIGNING_DIR: ${{ runner.temp }}/king-dula-signing
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          directory = Path(os.environ['KING_DULA_SIGNING_DIR'])
+          for name in ('king-dula-welcome.p12', 'keystore-password.txt'):
+              (directory / name).unlink(missing_ok=True)
+          if directory.exists():
+              directory.rmdir()
+          PY

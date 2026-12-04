@@ -1,0 +1,16 @@
+{
+  "app": "KING DULA OPTIMAYIS",
+  "version": "fixed-banner-green-logo",
+  "bundles": {
+    "project.zip": {
+      "bytes": 6493420,
+      "sha256": "5cab2751ec586f7e0898e8850223ebbac3786f1aeda2885ad53a5a748f8253b6",
+      "files": 25
+    },
+    "toolchain.zip": {
+      "bytes": 19438126,
+      "sha256": "906850af9cf8ef220c45da150f7aadad5cd2e4d3b36826d9a08ad12cbcb7b9ee",
+      "files": 7
+    }
+  }
+}
